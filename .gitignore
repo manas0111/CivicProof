@@ -1,0 +1,12 @@
+# Secrets
+.env
+frontend/.env.local
+
+# Dependencies & builds
+node_modules/
+frontend/.next/
+frontend/out/
+
+# Local Docker / OS files
+.DS_Store
+*.log
