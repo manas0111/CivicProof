@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicProof — Eligibility &amp; Audit Verification Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+          },
+          colors: {
+            civic: {
+              900: "#0F2942",
+              800: "#163A5F",
+              700: "#1D4ED8",
+              50: "#F4F7FA",
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      background-color: #f4f7fa;
+      color: #0f172a;
+    }
+    code, pre, .font-mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+  <!-- Top Institutional Header -->
+  <header class="bg-civic-900 text-white border-b border-civic-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 class="text-lg font-bold tracking-tight text-white">CivicProof</h1>
+              <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/30">
+                Deterministic Rule &amp; Audit Ledger
+              </span>
+            </div>
+            <p class="text-xs text-slate-300">
+              Government Welfare Eligibility Engine &amp; Hash-Chained Audit Verification
+            </p>
+          </div>
+        </div>
+
+        <!-- Backend URL Config + Live Status Pill -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div class="flex items-center bg-civic-800/90 border border-white/15 rounded-xl px-2.5 py-1.5 gap-2">
+            <label for="backendUrlInput" class="text-xs font-medium text-slate-300 whitespace-nowrap">
+              Backend URL
+            </label>
+            <input
+              id="backendUrlInput"
+              type="url"
+              value="http://localhost:3000"
+              class="bg-transparent text-xs font-mono text-white placeholder-slate-400 focus:outline-none w-44 sm:w-52"
+              placeholder="http://localhost:3000"
+            />
+            <button
+              id="applyUrlBtn"
+              type="button"
+              class="text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 px-2.5 py-1 rounded-lg transition cursor-pointer shrink-0"
+            >
+              Connect
+            </button>
+          </div>
+
+          <button
+            id="statusBadgeBtn"
+            type="button"
+            title="Click to re-check backend health and audit chain"
+            class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-200 border border-white/15 hover:bg-slate-700 transition cursor-pointer self-start sm:self-auto"
+          >
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="statusText">Checking API...</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav aria-label="Dashboard Sections" class="flex items-center gap-1.5 overflow-x-auto pt-3 mt-2 border-t border-white/10">
+        <button
+          type="button"
+          data-tab="citizen"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-white text-civic-900 shadow-sm"
+        >
+          1. Citizen &amp; Application Portal
+        </button>
+        <button
+          type="button"
+          data-tab="officer"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-slate-200 hover:bg-white/10"
+        >
+          2. Officer Inspector &amp; Decisions
+        </button>
+        <button
+          type="button"
+          data-tab="rulebooks"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-slate-200 hover:bg-white/10"
+        >
+          3. Policy Rulebook Studio
+        </button>
+        <button
+          type="button"
+          data-tab="audit"
+          class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-slate-200 hover:bg-white/10"
+        >
+          4. Audit Chain Verifier
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Global Notification Banner -->
+  <div id="globalBannerContainer" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden">
+    <div id="globalBanner" class="rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3" role="alert">
+      <div id="globalBannerMessage" class="font-medium"></div>
+      <button id="dismissBannerBtn" type="button" class="text-xs font-semibold underline shrink-0 cursor-pointer">
+        Dismiss
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- ==================== TAB 1: CITIZEN & APPLICATION PORTAL ==================== -->
+    <section id="tab-citizen" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Step A (Register Citizen) + Step B (Submit Application) -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Register Citizen Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Step 1A</span>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Register Citizen</h2>
+              </div>
+              <button
+                type="button"
+                id="fillSampleCitizenBtn"
+                class="text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+              >
+                Fill Sample Citizen
+              </button>
+            </div>
+
+            <form id="registerCitizenForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="citizenFullName" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Full Name *
+                </label>
+                <input
+                  id="citizenFullName"
+                  type="text"
+                  required
+                  placeholder="e.g., Aarav Patil"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-civic-700"
+                />
+              </div>
+              <div>
+                <label for="citizenPhone" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Phone Number *
+                </label>
+                <input
+                  id="citizenPhone"
+                  type="text"
+                  required
+                  placeholder="e.g., +91-9876543210"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-civic-700"
+                />
+              </div>
+              <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button
+                  type="submit"
+                  id="registerCitizenBtn"
+                  class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer"
+                >
+                  Register Citizen
+                </button>
+
+                <div id="createdCitizenBox" class="hidden flex-1 min-w-[240px] bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-[11px] font-semibold text-emerald-800">Citizen Registered</div>
+                    <code id="createdCitizenId" class="text-xs text-emerald-950 break-all block"></code>
+                  </div>
+                  <button
+                    type="button"
+                    id="copyCitizenIdBtn"
+                    class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 cursor-pointer"
+                  >
+                    Copy ID
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Submit Application Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Step 1B</span>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Submit &amp; Evaluate Application</h2>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  id="presetFastTrackBtn"
+                  class="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+                >
+                  Preset: Fast-Track
+                </button>
+                <button
+                  type="button"
+                  id="presetContradictionBtn"
+                  class="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer"
+                >
+                  Preset: Contradiction
+                </button>
+              </div>
+            </div>
+
+            <form id="submitApplicationForm" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="appCitizenId" class="block text-xs font-semibold text-slate-700 mb-1">
+                    Citizen UUID *
+                  </label>
+                  <input
+                    id="appCitizenId"
+                    type="text"
+                    required
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                  />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="appRulebookSelect" class="block text-xs font-semibold text-slate-700">
+                      Published Rulebook *
+                    </label>
+                    <button
+                      type="button"
+                      id="refreshRulebooksInlineBtn"
+                      class="text-[11px] font-semibold text-civic-700 hover:underline cursor-pointer"
+                    >
+                      Refresh list
+                    </button>
+                  </div>
+                  <select
+                    id="appRulebookSelect"
+                    required
+                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-civic-700"
+                  >
+                    <option value="">Loading rulebooks...</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="appDocumentText" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Citizen Document Text (Certificate / Affidavit / Claim Extract) *
+                </label>
+                <textarea
+                  id="appDocumentText"
+                  rows="5"
+                  required
+                  placeholder="Paste certificate or document text..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                ></textarea>
+              </div>
+
+              <!-- Self-Declared Answers -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">
+                    Self-Declared Answers (Optional — Mismatches Trigger Contradictions)
+                  </span>
+                  <button
+                    type="button"
+                    id="clearDeclaredBtn"
+                    class="text-[11px] font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                  >
+                    Clear fields
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <div>
+                    <label for="declIncome" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                      annual_income
+                    </label>
+                    <input
+                      id="declIncome"
+                      type="number"
+                      placeholder="180000"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                    />
+                  </div>
+                  <div>
+                    <label for="declDomicile" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                      domicile_state
+                    </label>
+                    <input
+                      id="declDomicile"
+                      type="text"
+                      placeholder="Maharashtra"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-civic-700"
+                    />
+                  </div>
+                  <div>
+                    <label for="declAge" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                      age
+                    </label>
+                    <input
+                      id="declAge"
+                      type="number"
+                      placeholder="20"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                    />
+                  </div>
+                  <div>
+                    <label for="declRationCard" class="block text-[11px] font-semibold text-slate-600 mb-1">
+                      has_ration_card
+                    </label>
+                    <select
+                      id="declRationCard"
+                      class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-civic-700"
+                    >
+                      <option value="">— Unspecified —</option>
+                      <option value="true">true (Yes)</option>
+                      <option value="false">false (No)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                id="submitAppBtn"
+                class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-civic-700 hover:bg-blue-800 text-white text-sm font-semibold transition cursor-pointer"
+              >
+                Evaluate &amp; Submit Application
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right Column: Evaluation Verdict & Trace Inspector -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Deterministic Output</span>
+                <h2 class="text-base sm:text-lg font-bold text-slate-900">Evaluation Verdict</h2>
+              </div>
+              <button
+                type="button"
+                id="inspectInOfficerBtn"
+                class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white transition cursor-pointer"
+              >
+                Open in Officer Inspector
+              </button>
+            </div>
+
+            <div id="verdictEmptyState" class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500 text-sm">
+              Submit a citizen application to inspect its routing bucket, extracted claims, contradictions, and rule-by-rule trace.
+            </div>
+
+            <div id="verdictResultContainer" class="hidden space-y-4">
+              <!-- Summary Banner -->
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span id="routingBucketBadge" class="px-3 py-1 rounded-full text-xs font-bold tracking-wide"></span>
+                  <span id="eligibleStatusPill" class="px-2.5 py-1 rounded-full text-xs font-semibold"></span>
+                </div>
+                <div class="text-xs text-slate-600 pt-1">
+                  Application ID: <code id="verdictAppId" class="text-slate-900 font-medium break-all"></code>
+                </div>
+                <div class="text-xs text-slate-600">
+                  Audit Seq #<span id="verdictAuditSeq" class="font-mono font-semibold text-slate-900"></span> ·
+                  Hash: <code id="verdictAuditHash" class="text-slate-800"></code>
+                </div>
+              </div>
+
+              <!-- Contradictions -->
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Contradictions (<span id="contradictionCount">0</span>)
+                </h3>
+                <div id="contradictionsList" class="space-y-2 text-xs"></div>
+              </div>
+
+              <!-- Extracted Verified Claims -->
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Extracted Verified Claims
+                </h3>
+                <pre id="verifiedClaimsJson" class="bg-slate-900 text-slate-100 rounded-xl p-3 text-xs overflow-x-auto max-h-44"></pre>
+              </div>
+
+              <!-- Rule-by-Rule Evaluation Trace -->
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Rule-by-Rule Evaluation Trace
+                </h3>
+                <div id="evaluationTraceList" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: OFFICER DECISION & APPLICATION INSPECTOR ==================== -->
+    <section id="tab-officer" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div class="flex-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Case Lookup</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 mb-2">Officer Decision &amp; Application Inspector</h2>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="lookupAppIdInput"
+                type="text"
+                placeholder="Enter Application UUID (e.g., 3b74f2ff-1ace-4b98-9b7a-a487a08ea647)"
+                class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+              />
+              <button
+                type="button"
+                id="loadApplicationBtn"
+                class="px-4 py-2 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+              >
+                Inspect Application
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick-load recent IDs saved in browser session -->
+          <div class="md:w-72">
+            <label for="recentAppsSelect" class="block text-xs font-semibold text-slate-600 mb-1">
+              Recent Session Submissions
+            </label>
+            <select
+              id="recentAppsSelect"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+            >
+              <option value="">Select a recent application...</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="officerEmptyState" class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500 text-sm">
+        Enter an Application UUID above (or submit one in Tab 1) to inspect its evaluation trace, contradictions, and chronological audit events.
+      </div>
+
+      <div id="officerInspectorGrid" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 7 Cols: Application Summary, Contradictions, Trace & Decision Form -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Application Status Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div>
+                <div class="text-xs font-mono text-slate-500" id="inspAppId"></div>
+                <h3 class="text-lg font-bold text-slate-900 mt-0.5">Application Record</h3>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="inspRoutingBadge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+                <span id="inspDecisionBadge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 rounded-xl p-3.5 border border-slate-200 text-xs">
+              <div>
+                <span class="text-slate-500 block">Officer ID</span>
+                <span id="inspOfficerId" class="font-mono font-semibold text-slate-900">—</span>
+              </div>
+              <div>
+                <span class="text-slate-500 block">Decided At</span>
+                <span id="inspDecidedAt" class="font-mono font-semibold text-slate-900">—</span>
+              </div>
+              <div>
+                <span class="text-slate-500 block">Created At</span>
+                <span id="inspCreatedAt" class="font-mono font-semibold text-slate-900">—</span>
+              </div>
+              <div class="sm:col-span-3">
+                <span class="text-slate-500 block">Officer Notes</span>
+                <span id="inspOfficerNotes" class="text-slate-800 font-medium">—</span>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Contradictions</h4>
+              <div id="inspContradictions" class="space-y-2 text-xs"></div>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Evaluation Trace</h4>
+              <div id="inspTrace" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Officer Decision Form -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <h3 class="text-base font-bold text-slate-900 mb-1">Record Officer Decision</h3>
+            <p class="text-xs text-slate-500 mb-4">
+              Appends an immutable <code class="text-slate-800">OFFICER_&lt;STATUS&gt;</code> event linked to the hash chain.
+            </p>
+
+            <form id="officerDecisionForm" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="decisionStatusSelect" class="block text-xs font-semibold text-slate-700 mb-1">
+                    Decision Status *
+                  </label>
+                  <select
+                    id="decisionStatusSelect"
+                    required
+                    class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-civic-700"
+                  >
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="REJECTED">REJECTED</option>
+                    <option value="RETURNED">RETURNED</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="officerIdInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                    Officer ID *
+                  </label>
+                  <input
+                    id="officerIdInput"
+                    type="text"
+                    required
+                    value="officer-mh-01"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="officerNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Officer Notes
+                </label>
+                <textarea
+                  id="officerNotesInput"
+                  rows="2"
+                  placeholder="Document verification remarks, exception resolution notes, or return reason..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-civic-700"
+                ></textarea>
+              </div>
+
+              <button
+                type="submit"
+                id="submitDecisionBtn"
+                class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer"
+              >
+                Submit Decision &amp; Refresh Ledger
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Chronological Audit Events -->
+        <div class="lg:col-span-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Tamper-Evident Log</span>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">Chronological Audit Events</h3>
+              </div>
+              <span id="inspAuditCountBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-800">
+                0 events
+              </span>
+            </div>
+            <div id="inspAuditEventsList" class="space-y-3 max-h-[680px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: POLICY RULEBOOK STUDIO ==================== -->
+    <section id="tab-rulebooks" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left 6 Cols: Compile & Publish New Policy Circular -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Gemini Rule Compiler</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Compile &amp; Publish Rulebook</h2>
+            </div>
+            <button
+              type="button"
+              id="loadSamplePolicyBtn"
+              class="text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+            >
+              Load MH Scholarship Circular
+            </button>
+          </div>
+
+          <form id="publishRulebookForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="rulebookVersionInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Version
+                </label>
+                <input
+                  id="rulebookVersionInput"
+                  type="number"
+                  min="1"
+                  value="1"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                />
+              </div>
+              <div>
+                <label for="rulebookPublishedByInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                  Published By
+                </label>
+                <input
+                  id="rulebookPublishedByInput"
+                  type="text"
+                  value="civicproof-admin"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="policyTextInput" class="block text-xs font-semibold text-slate-700 mb-1">
+                Policy Circular Text *
+              </label>
+              <textarea
+                id="policyTextInput"
+                rows="8"
+                required
+                placeholder="Paste government policy circular text..."
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-civic-700"
+              ></textarea>
+            </div>
+
+            <button
+              type="submit"
+              id="publishRulebookBtn"
+              class="px-5 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              Compile &amp; Publish Rulebook
+            </button>
+          </form>
+
+          <!-- Compiled Rulebook Output -->
+          <div id="compiledRulebookOutput" class="hidden pt-3 border-t border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                Published Rulebook Output
+              </span>
+              <code id="compiledRulebookSha" class="text-[11px] bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md break-all"></code>
+            </div>
+            <pre id="compiledRulebookJson" class="bg-slate-900 text-slate-100 rounded-xl p-3 text-xs overflow-x-auto max-h-64"></pre>
+          </div>
+        </div>
+
+        <!-- Right 6 Cols: Published Rulebooks Registry -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Registry</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900">Published Rulebooks</h2>
+            </div>
+            <button
+              type="button"
+              id="reloadRulebooksBtn"
+              class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition cursor-pointer"
+            >
+              Refresh
+            </button>
+          </div>
+
+          <div id="rulebooksListContainer" class="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+            <div class="text-sm text-slate-500">Loading rulebooks...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: AUDIT CHAIN VERIFIER ==================== -->
+    <section id="tab-audit" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-civic-700">Cryptographic Integrity</span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Audit Hash-Chain Verifier</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Verifies that every event's <code class="text-slate-700">prev_event_hash</code> matches the preceding event's <code class="text-slate-700">event_hash</code>.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="runAuditVerifyBtn"
+            class="px-4 py-2.5 rounded-xl bg-civic-900 hover:bg-civic-800 text-white text-sm font-semibold transition cursor-pointer shrink-0"
+          >
+            Verify Hash Chain
+          </button>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-xs font-semibold text-slate-500">Chain Validity</div>
+            <div id="auditValidMetric" class="text-xl font-bold mt-1 text-slate-800">—</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-xs font-semibold text-slate-500">Total Audit Events</div>
+            <div id="auditTotalMetric" class="text-xl font-bold font-mono mt-1 text-slate-900">—</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div class="text-xs font-semibold text-slate-500">Broken At Seq ID</div>
+            <div id="auditBrokenMetric" class="text-xl font-bold font-mono mt-1 text-slate-900">—</div>
+          </div>
+        </div>
+
+        <!-- Chain Link Inspector (populated via application lookup or sample chain view) -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Chain Link Inspector (From Loaded Application)
+            </h3>
+            <span class="text-xs text-slate-500">
+              Load an application in Tab 2 to inspect individual <code class="text-slate-700">prev_event_hash</code> → <code class="text-slate-700">event_hash</code> links.
+            </span>
+          </div>
+          <div id="auditChainLinksContainer" class="space-y-2.5">
+            <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+              No application audit chain loaded yet. Run "Verify Hash Chain" above for global integrity, or inspect an application in Tab 2 to view its event chain links.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500">
+    CivicProof Dashboard · Connected to <code id="footerBackendUrl" class="text-slate-700">http://localhost:3000</code>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Sample Presets (Maharashtra Post-Matric Scholarship)
+    // =========================================================================
+    const SAMPLE_POLICY_TEXT = `Government of Maharashtra - Social Welfare Department
+Scheme: MAHA_SCHOLAR_2026 (Post-Matric Merit & Means Scholarship)
+Eligibility Rules:
+1. Applicant must be a domicile of Maharashtra (field: domicile_state, operator: ==, value: "Maharashtra", hard_requirement: true).
+2. Annual family income must be <= 250000 INR (field: annual_income, operator: <=, value: "250000", hard_requirement: true).
+3. Applicant age must be >= 18 (field: age, operator: >=, value: "18", hard_requirement: true).
+4. Possession of a valid Ration Card is preferred for fast-track processing (field: has_ration_card, operator: ==, value: "true", hard_requirement: false).`;
+
+    const SAMPLE_FAST_TRACK_DOC = `Income & Domicile Certificate
+Issuing Authority: Tehsildar Office, Pune, Maharashtra
+Applicant Name: Aarav Patil
+Age: 20 years
+Domicile State: Maharashtra
+Annual Family Income: Rs. 1,80,000
+Ration Card Status: Yes (Active Ration Card)`;
+
+    const SAMPLE_CONTRADICTION_DOC = `Income & Domicile Certificate
+Issuing Authority: Tehsildar Office, Pune, Maharashtra
+Applicant Name: Aarav Patil
+Age: 20 years
+Domicile State: Maharashtra
+Annual Family Income: Rs. 1,80,000
+Ration Card Status: Yes (Active Ration Card)`;
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      baseUrl: "http://localhost:3000",
+      rulebooks: [],
+      lastApplicationId: null,
+      recentAppIds: [],
+      loadedAppAuditEvents: [],
+    };
+
+    // =========================================================================
+    // DOM Helpers & Error / Banner Handling
+    // =========================================================================
+    const $ = (id) => document.getElementById(id);
+
+    function showBanner(message, type = "info") {
+      const container = $("globalBannerContainer");
+      const banner = $("globalBanner");
+      const msgEl = $("globalBannerMessage");
+
+      const styles = {
+        info: "bg-sky-50 border-sky-200 text-sky-900",
+        success: "bg-emerald-50 border-emerald-200 text-emerald-900",
+        warning: "bg-amber-50 border-amber-200 text-amber-900",
+        error: "bg-rose-50 border-rose-200 text-rose-900",
+      };
+
+      banner.className = `rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3 ${styles[type] || styles.info}`;
+      msgEl.textContent = message;
+      container.classList.remove("hidden");
+    }
+
+    function hideBanner() {
+      $("globalBannerContainer").classList.add("hidden");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function routingBadgeClass(bucket) {
+      if (bucket === "FAST_TRACK") return "bg-emerald-100 text-emerald-800 border border-emerald-300";
+      if (bucket === "EXCEPTION_DESK") return "bg-amber-100 text-amber-900 border border-amber-300";
+      if (bucket === "INELIGIBLE") return "bg-rose-100 text-rose-800 border border-rose-300";
+      return "bg-slate-100 text-slate-700 border border-slate-300";
+    }
+
+    function decisionBadgeClass(status) {
+      if (status === "APPROVED") return "bg-emerald-600 text-white";
+      if (status === "REJECTED") return "bg-rose-600 text-white";
+      if (status === "RETURNED") return "bg-amber-600 text-white";
+      return "bg-slate-200 text-slate-800";
+    }
+
+    function traceStatusBadgeClass(status) {
+      if (status === "PASS") return "bg-emerald-100 text-emerald-800";
+      if (status === "FAIL") return "bg-rose-100 text-rose-800";
+      return "bg-amber-100 text-amber-800";
+    }
+
+    /**
+     * Performs an API request with friendly network/CORS/HTTP error messages.
+     */
+    async function apiRequest(path, options = {}) {
+      const cleanBase = state.baseUrl.replace(/\/+$/, "");
+      const url = `${cleanBase}${path}`;
+
+      let res;
+      try {
+        res = await fetch(url, {
+          ...options,
+          headers: {
+            "Content-Type": "application/json",
+            ...(options.headers || {}),
+          },
+        });
+      } catch (networkErr) {
+        throw new Error(
+          `Cannot reach backend at ${cleanBase}. Ensure server.mjs is running and CORS headers are enabled. (${networkErr.message})`
+        );
+      }
+
+      let data = null;
+      const text = await res.text();
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        data = { raw: text };
+      }
+
+      if (!res.ok) {
+        throw new Error(data?.error || `HTTP ${res.status} error from ${path}`);
+      }
+
+      return data;
+    }
+
+    async function copyToClipboard(text, label = "ID") {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showBanner(`${label} copied to clipboard.`, "success");
+      } catch {
+        showBanner(`Could not copy ${label} automatically. Please copy it manually.`, "warning");
+      }
+    }
+
+    // =========================================================================
+    // Tab Navigation
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.add("hidden");
+      });
+      const activePanel = $(`tab-${tabName}`);
+      if (activePanel) activePanel.classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const isCurrent = btn.dataset.tab === tabName;
+        btn.className = isCurrent
+          ? "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer bg-white text-civic-900 shadow-sm"
+          : "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition cursor-pointer text-slate-200 hover:bg-white/10";
+      });
+
+      if (tabName === "rulebooks") {
+        loadRulebooks();
+      } else if (tabName === "audit") {
+        runAuditVerify();
+        renderAuditChainLinks(state.loadedAppAuditEvents);
+      }
+    }
+
+    // =========================================================================
+    // Header Health & Audit Status Badge
+    // =========================================================================
+    async function refreshHeaderStatus() {
+      const dot = $("statusDot");
+      const textEl = $("statusText");
+      dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping";
+      textEl.textContent = "Checking...";
+
+      try {
+        const [health, audit] = await Promise.all([
+          apiRequest("/health"),
+          apiRequest("/api/audit/verify"),
+        ]);
+
+        if (health.status === "ok" && audit.valid) {
+          dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+          textEl.textContent = `API Online · Chain Valid (${audit.total_events})`;
+        } else if (health.status === "ok" && !audit.valid) {
+          dot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
+          textEl.textContent = `API Online · Chain Broken (#${audit.broken_at_seq_id})`;
+        } else {
+          dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+          textEl.textContent = "API Degraded";
+        }
+      } catch {
+        dot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
+        textEl.textContent = "API Offline";
+      }
+    }
+
+    function applyBackendUrl() {
+      const raw = $("backendUrlInput").value.trim();
+      if (!raw) {
+        showBanner("Please enter a valid Backend URL (e.g., http://localhost:3000).", "warning");
+        return;
+      }
+      state.baseUrl = raw.replace(/\/+$/, "");
+      $("footerBackendUrl").textContent = state.baseUrl;
+      showBanner(`Backend URL set to ${state.baseUrl}`, "info");
+      refreshHeaderStatus();
+      loadRulebooks();
+    }
+
+    // =========================================================================
+    // Tab 1: Citizen Registration & Application Evaluation
+    // =========================================================================
+    function collectSelfDeclaredAnswers() {
+      const answers = {};
+      const incomeRaw = $("declIncome").value.trim();
+      const domicileRaw = $("declDomicile").value.trim();
+      const ageRaw = $("declAge").value.trim();
+      const rationRaw = $("declRationCard").value;
+
+      if (incomeRaw !== "") answers.annual_income = Number(incomeRaw);
+      if (domicileRaw !== "") answers.domicile_state = domicileRaw;
+      if (ageRaw !== "") answers.age = Number(ageRaw);
+      if (rationRaw === "true") answers.has_ration_card = true;
+      if (rationRaw === "false") answers.has_ration_card = false;
+
+      return answers;
+    }
+
+    function renderTraceList(containerId, trace = []) {
+      const container = $(containerId);
+      if (!Array.isArray(trace) || trace.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500">No rules evaluated.</div>`;
+        return;
+      }
+
+      container.innerHTML = trace
+        .map(
+          (item) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-bold text-slate-900">${escapeHtml(item.rule_id || "RULE")} · ${escapeHtml(item.field)}</span>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md font-semibold ${traceStatusBadgeClass(item.status)}">${escapeHtml(item.status)}</span>
+                <span class="px-2 py-0.5 rounded-md font-medium ${item.hard_requirement ? "bg-slate-800 text-white" : "bg-slate-200 text-slate-700"}">
+                  ${item.hard_requirement ? "HARD" : "SOFT"}
+                </span>
+              </div>
+            </div>
+            <div class="text-slate-600 font-mono">
+              Expected: <span class="text-slate-900">${escapeHtml(item.operator)} ${escapeHtml(item.expected)}</span> ·
+              Actual: <span class="text-slate-900">${escapeHtml(item.actual === null || item.actual === undefined ? "null" : item.actual)}</span>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function renderContradictionsList(containerId, contradictions = []) {
+      const container = $(containerId);
+      if (!Array.isArray(contradictions) || contradictions.length === 0) {
+        container.innerHTML = `<div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-2">No contradictions detected between verified claims and self-declared answers.</div>`;
+        return;
+      }
+
+      container.innerHTML = contradictions
+        .map(
+          (c) => `
+          <div class="rounded-xl bg-amber-50 border border-amber-300 text-amber-950 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono font-semibold">${escapeHtml(c.field)}</span>
+            <span class="font-mono">Verified: <strong>${escapeHtml(c.verified_value)}</strong> vs Declared: <strong>${escapeHtml(c.declared_value)}</strong></span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function recordRecentAppId(appId) {
+      if (!appId) return;
+      state.lastApplicationId = appId;
+      state.recentAppIds = [appId, ...state.recentAppIds.filter((id) => id !== appId)].slice(0, 15);
+
+      const sel = $("recentAppsSelect");
+      sel.innerHTML =
+        `<option value="">Select a recent application...</option>` +
+        state.recentAppIds
+          .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(id)}</option>`)
+          .join("");
+      sel.value = appId;
+    }
+
+    function renderEvaluationResult(payload) {
+      const { application, verifiedClaims, verdict, auditEvent } = payload;
+      $("verdictEmptyState").classList.add("hidden");
+      $("verdictResultContainer").classList.remove("hidden");
+
+      const bucket = verdict?.routing_bucket || application?.routing_bucket || "UNKNOWN";
+      const badge = $("routingBucketBadge");
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold tracking-wide ${routingBadgeClass(bucket)}`;
+      badge.textContent = bucket;
+
+      const eligiblePill = $("eligibleStatusPill");
+      const isEligible = Boolean(verdict?.eligible);
+      eligiblePill.className = isEligible
+        ? "px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white"
+        : "px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-700 text-white";
+      eligiblePill.textContent = isEligible ? "ELIGIBLE (FAST_TRACK)" : "NOT FAST-TRACK";
+
+      $("verdictAppId").textContent = application?.id || "—";
+      $("verdictAuditSeq").textContent = auditEvent?.seq_id ?? "—";
+      $("verdictAuditHash").textContent = auditEvent?.event_hash
+        ? `${auditEvent.event_hash.slice(0, 18)}...`
+        : "—";
+
+      const contradictions = verdict?.contradictions || application?.contradictions || [];
+      $("contradictionCount").textContent = String(contradictions.length);
+      renderContradictionsList("contradictionsList", contradictions);
+
+      $("verifiedClaimsJson").textContent = JSON.stringify(verifiedClaims ?? {}, null, 2);
+
+      const trace = verdict?.evaluation_trace || application?.evaluation_trace || [];
+      renderTraceList("evaluationTraceList", trace);
+
+      if (application?.id) {
+        recordRecentAppId(application.id);
+        $("inspectInOfficerBtn").classList.remove("hidden");
+      }
+    }
+
+    async function handleRegisterCitizen(e) {
+      e.preventDefault();
+      const fullName = $("citizenFullName").value.trim();
+      const phone = $("citizenPhone").value.trim();
+      if (!fullName || !phone) return;
+
+      const btn = $("registerCitizenBtn");
+      btn.disabled = true;
+      btn.textContent = "Registering...";
+
+      try {
+        const data = await apiRequest("/api/citizens", {
+          method: "POST",
+          body: JSON.stringify({ fullName, phone }),
+        });
+        const citizenId = data.citizen?.id;
+        if (citizenId) {
+          $("createdCitizenId").textContent = citizenId;
+          $("createdCitizenBox").classList.remove("hidden");
+          $("appCitizenId").value = citizenId;
+          showBanner(`Citizen registered (${data.citizen.full_name}). ID auto-filled into application form.`, "success");
+        }
+        refreshHeaderStatus();
+      } catch (err) {
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Register Citizen";
+      }
+    }
+
+    async function handleSubmitApplication(e) {
+      e.preventDefault();
+      const citizenId = $("appCitizenId").value.trim();
+      const rulebookId = $("appRulebookSelect").value.trim();
+      const documentText = $("appDocumentText").value.trim();
+
+      if (!citizenId || !rulebookId || !documentText) {
+        showBanner("Please provide Citizen UUID, select a Published Rulebook, and enter Document Text.", "warning");
+        return;
+      }
+
+      const btn = $("submitAppBtn");
+      btn.disabled = true;
+      btn.textContent = "Evaluating with Gemini & Rules...";
+
+      try {
+        const selfDeclaredAnswers = collectSelfDeclaredAnswers();
+        const result = await apiRequest("/api/applications", {
+          method: "POST",
+          body: JSON.stringify({
+            citizenId,
+            rulebookId,
+            documentText,
+            selfDeclaredAnswers,
+          }),
+        });
+
+        renderEvaluationResult(result);
+        showBanner(
+          `Application evaluated → Routing Bucket: ${result.verdict?.routing_bucket} (Audit Seq #${result.auditEvent?.seq_id})`,
+          "success"
+        );
+        refreshHeaderStatus();
+      } catch (err) {
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Evaluate & Submit Application";
+      }
+    }
+
+    // =========================================================================
+    // Tab 2: Officer Inspector & Decision Workflow
+    // =========================================================================
+    function renderAuditEventsList(events = []) {
+      const container = $("inspAuditEventsList");
+      $("inspAuditCountBadge").textContent = `${events.length} ${events.length === 1 ? "event" : "events"}`;
+
+      if (!Array.isArray(events) || events.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500">No audit events recorded for this application.</div>`;
+        return;
+      }
+
+      container.innerHTML = events
+        .map(
+          (ev) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-bold text-civic-900">#${escapeHtml(ev.seq_id)} · ${escapeHtml(ev.event_type)}</span>
+              <span class="text-[11px] font-mono text-slate-500">${escapeHtml(ev.actor_id || "system")}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">
+              ${ev.created_at ? new Date(ev.created_at).toLocaleString() : ""}
+            </div>
+            <div class="bg-white rounded-lg border border-slate-200 p-2 font-mono text-[11px] space-y-0.5 break-all">
+              <div><span class="text-slate-500">prev:</span> ${escapeHtml(ev.prev_event_hash || "GENESIS")}</div>
+              <div><span class="text-slate-500">hash:</span> <span class="text-slate-900 font-semibold">${escapeHtml(ev.event_hash)}</span></div>
+            </div>
+            ${
+              ev.deterministic_verdict
+                ? `<pre class="bg-slate-900 text-slate-100 rounded-lg p-2 text-[11px] overflow-x-auto">${escapeHtml(JSON.stringify(ev.deterministic_verdict, null, 2))}</pre>`
+                : ""
+            }
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function renderAuditChainLinks(events = []) {
+      const container = $("auditChainLinksContainer");
+      if (!Array.isArray(events) || events.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+            No application audit chain loaded yet. Run "Verify Hash Chain" above for global integrity, or inspect an application in Tab 2 to view its event chain links.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = events
+        .map((ev, idx) => {
+          const prevMatches = idx === 0 || ev.prev_event_hash === events[idx - 1].event_hash;
+          return `
+            <div class="rounded-xl border ${prevMatches ? "border-slate-200 bg-slate-50" : "border-rose-300 bg-rose-50"} p-3.5 text-xs font-mono space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-900">Seq #${escapeHtml(ev.seq_id)} — ${escapeHtml(ev.event_type)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-sans font-semibold ${
+                  prevMatches ? "bg-emerald-100 text-emerald-800" : "bg-rose-200 text-rose-900"
+                }">
+                  ${prevMatches ? "Link Intact" : "Link Mismatch"}
+                </span>
+              </div>
+              <div class="break-all text-slate-600">prev_event_hash: ${escapeHtml(ev.prev_event_hash || "GENESIS")}</div>
+              <div class="break-all text-slate-900 font-semibold">event_hash:      ${escapeHtml(ev.event_hash)}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadApplicationById(appId) {
+      const cleanId = (appId || "").trim();
+      if (!cleanId) {
+        showBanner("Please enter a valid Application UUID.", "warning");
+        return;
+      }
+
+      const btn = $("loadApplicationBtn");
+      btn.disabled = true;
+      btn.textContent = "Loading...";
+
+      try {
+        const data = await apiRequest(`/api/applications/${encodeURIComponent(cleanId)}`);
+        const app = data.application;
+        const events = data.audit_events || [];
+
+        $("lookupAppIdInput").value = app.id;
+        recordRecentAppId(app.id);
+
+        $("officerEmptyState").classList.add("hidden");
+        $("officerInspectorGrid").classList.remove("hidden");
+        $("officerInspectorGrid").classList.add("grid");
+
+        $("inspAppId").textContent = `Application UUID: ${app.id}`;
+
+        const rBadge = $("inspRoutingBadge");
+        rBadge.className = `px-3 py-1 rounded-full text-xs font-bold ${routingBadgeClass(app.routing_bucket)}`;
+        rBadge.textContent = app.routing_bucket || "UNKNOWN";
+
+        const dBadge = $("inspDecisionBadge");
+        dBadge.className = `px-3 py-1 rounded-full text-xs font-bold ${decisionBadgeClass(app.decision_status)}`;
+        dBadge.textContent = app.decision_status || "PENDING";
+
+        $("inspOfficerId").textContent = app.officer_id || "—";
+        $("inspDecidedAt").textContent = app.decided_at ? new Date(app.decided_at).toLocaleString() : "—";
+        $("inspCreatedAt").textContent = app.created_at ? new Date(app.created_at).toLocaleString() : "—";
+        $("inspOfficerNotes").textContent = app.officer_notes || "—";
+
+        renderContradictionsList("inspContradictions", app.contradictions || []);
+        renderTraceList("inspTrace", app.evaluation_trace || []);
+        renderAuditEventsList(events);
+
+        state.loadedAppAuditEvents = events;
+        renderAuditChainLinks(events);
+      } catch (err) {
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Inspect Application";
+      }
+    }
+
+    async function handleOfficerDecision(e) {
+      e.preventDefault();
+      const appId = $("lookupAppIdInput").value.trim();
+      if (!appId) {
+        showBanner("Load an application first before submitting a decision.", "warning");
+        return;
+      }
+
+      const decisionStatus = $("decisionStatusSelect").value;
+      const officerId = $("officerIdInput").value.trim();
+      const officerNotes = $("officerNotesInput").value.trim() || null;
+
+      if (!officerId) {
+        showBanner("Officer ID is required.", "warning");
+        return;
+      }
+
+      const btn = $("submitDecisionBtn");
+      btn.disabled = true;
+      btn.textContent = "Recording Decision...";
+
+      try {
+        await apiRequest(`/api/applications/${encodeURIComponent(appId)}/decision`, {
+          method: "POST",
+          body: JSON.stringify({ decisionStatus, officerId, officerNotes }),
+        });
+
+        showBanner(`Decision "${decisionStatus}" recorded and appended to audit chain.`, "success");
+        await loadApplicationById(appId);
+        await refreshHeaderStatus();
+      } catch (err) {
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Submit Decision & Refresh Ledger";
+      }
+    }
+
+    // =========================================================================
+    // Tab 3: Policy Rulebook Studio
+    // =========================================================================
+    function renderRulebooksRegistry(rulebooks = []) {
+      const container = $("rulebooksListContainer");
+      const select = $("appRulebookSelect");
+
+      if (!Array.isArray(rulebooks) || rulebooks.length === 0) {
+        container.innerHTML = `<div class="text-sm text-slate-500">No published rulebooks found. Compile and publish one on the left!</div>`;
+        select.innerHTML = `<option value="">No rulebooks available — publish one first</option>`;
+        return;
+      }
+
+      const currentSelected = select.value;
+      select.innerHTML =
+        `<option value="">Select a published rulebook...</option>` +
+        rulebooks
+          .map(
+            (rb) =>
+              `<option value="${escapeHtml(rb.id)}">${escapeHtml(rb.scheme_code)} (v${escapeHtml(rb.version)}) — ${escapeHtml(rb.title)}</option>`
+          )
+          .join("");
+
+      if (currentSelected && rulebooks.some((r) => r.id === currentSelected)) {
+        select.value = currentSelected;
+      } else {
+        select.value = rulebooks[0].id;
+      }
+
+      container.innerHTML = rulebooks
+        .map(
+          (rb) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono text-xs font-bold text-civic-900">${escapeHtml(rb.scheme_code)}</span>
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">v${escapeHtml(rb.version)}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${escapeHtml(rb.status || "PUBLISHED")}</span>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 mt-1">${escapeHtml(rb.title)}</h3>
+                <div class="text-xs text-slate-500">${escapeHtml(rb.department || "")}</div>
+              </div>
+              <button
+                type="button"
+                data-select-rulebook="${escapeHtml(rb.id)}"
+                class="use-rulebook-btn text-xs font-semibold px-3 py-1.5 rounded-xl bg-white hover:bg-civic-900 text-civic-900 hover:text-white border border-slate-300 transition cursor-pointer"
+              >
+                Use in Portal
+              </button>
+            </div>
+            <div class="text-[11px] font-mono text-slate-600 break-all">
+              ID: ${escapeHtml(rb.id)} · SHA256: ${escapeHtml(rb.rulebook_sha256 || "—")}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+
+      container.querySelectorAll(".use-rulebook-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          $("appRulebookSelect").value = btn.dataset.selectRulebook;
+          switchTab("citizen");
+          showBanner("Selected rulebook in Citizen & Application Portal.", "info");
+        });
+      });
+    }
+
+    async function loadRulebooks() {
+      try {
+        const data = await apiRequest("/api/rulebooks");
+        state.rulebooks = data.rulebooks || [];
+        renderRulebooksRegistry(state.rulebooks);
+      } catch (err) {
+        $("rulebooksListContainer").innerHTML = `<div class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3">${escapeHtml(err.message)}</div>`;
+        $("appRulebookSelect").innerHTML = `<option value="">Backend unreachable</option>`;
+      }
+    }
+
+    async function handlePublishRulebook(e) {
+      e.preventDefault();
+      const policyText = $("policyTextInput").value.trim();
+      const version = Number($("rulebookVersionInput").value || 1);
+      const publishedBy = $("rulebookPublishedByInput").value.trim() || "civicproof-admin";
+
+      if (!policyText) {
+        showBanner("Please enter policy circular text.", "warning");
+        return;
+      }
+
+      const btn = $("publishRulebookBtn");
+      btn.disabled = true;
+      btn.textContent = "Compiling with Gemini...";
+
+      try {
+        const data = await apiRequest("/api/rulebooks", {
+          method: "POST",
+          body: JSON.stringify({ policyText, version, publishedBy }),
+        });
+
+        const rb = data.rulebook;
+        $("compiledRulebookOutput").classList.remove("hidden");
+        $("compiledRulebookSha").textContent = `SHA256: ${rb?.rulebook_sha256 || "—"}`;
+        $("compiledRulebookJson").textContent = JSON.stringify(rb?.compiled_json ?? rb, null, 2);
+
+        showBanner(`Published rulebook ${rb?.scheme_code || ""} (ID: ${rb?.id})`, "success");
+        await loadRulebooks();
+        if (rb?.id) {
+          $("appRulebookSelect").value = rb.id;
+        }
+      } catch (err) {
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Compile & Publish Rulebook";
+      }
+    }
+
+    // =========================================================================
+    // Tab 4: Audit Chain Verifier
+    // =========================================================================
+    async function runAuditVerify() {
+      const btn = $("runAuditVerifyBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      try {
+        const data = await apiRequest("/api/audit/verify");
+        const validEl = $("auditValidMetric");
+        if (data.valid) {
+          validEl.textContent = "VALID (Intact)";
+          validEl.className = "text-xl font-bold mt-1 text-emerald-700";
+        } else {
+          validEl.textContent = "INVALID (Tampered)";
+          validEl.className = "text-xl font-bold mt-1 text-rose-700";
+        }
+
+        $("auditTotalMetric").textContent = String(data.total_events ?? 0);
+        $("auditBrokenMetric").textContent =
+          data.broken_at_seq_id === null || data.broken_at_seq_id === undefined
+            ? "None"
+            : String(data.broken_at_seq_id);
+
+        refreshHeaderStatus();
+      } catch (err) {
+        showBanner(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Verify Hash Chain";
+      }
+    }
+
+    // =========================================================================
+    // Initialization & Event Listeners
+    // =========================================================================
+    function initPresets() {
+      $("policyTextInput").value = SAMPLE_POLICY_TEXT;
+      $("appDocumentText").value = SAMPLE_FAST_TRACK_DOC;
+      $("declIncome").value = "180000";
+      $("declDomicile").value = "Maharashtra";
+      $("declAge").value = "20";
+      $("declRationCard").value = "true";
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initPresets();
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      // Header URL & Health check
+      $("applyUrlBtn").addEventListener("click", applyBackendUrl);
+      $("backendUrlInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          applyBackendUrl();
+        }
+      });
+      $("statusBadgeBtn").addEventListener("click", refreshHeaderStatus);
+      $("dismissBannerBtn").addEventListener("click", hideBanner);
+
+      // Tab 1 actions
+      $("fillSampleCitizenBtn").addEventListener("click", () => {
+        $("citizenFullName").value = "Aarav Patil";
+        $("citizenPhone").value = "+91-9876543210";
+      });
+      $("registerCitizenForm").addEventListener("submit", handleRegisterCitizen);
+      $("copyCitizenIdBtn").addEventListener("click", () => {
+        copyToClipboard($("createdCitizenId").textContent.trim(), "Citizen ID");
+      });
+
+      $("presetFastTrackBtn").addEventListener("click", () => {
+        $("appDocumentText").value = SAMPLE_FAST_TRACK_DOC;
+        $("declIncome").value = "180000";
+        $("declDomicile").value = "Maharashtra";
+        $("declAge").value = "20";
+        $("declRationCard").value = "true";
+        showBanner("Loaded Fast-Track sample claims & matching self-declared values.", "info");
+      });
+
+      $("presetContradictionBtn").addEventListener("click", () => {
+        $("appDocumentText").value = SAMPLE_CONTRADICTION_DOC;
+        $("declIncome").value = "120000"; // Contradicts Rs. 1,80,000 in certificate -> EXCEPTION_DESK
+        $("declDomicile").value = "Maharashtra";
+        $("declAge").value = "20";
+        $("declRationCard").value = "true";
+        showBanner("Loaded Contradiction preset (declared income 120000 vs verified 180000).", "info");
+      });
+
+      $("clearDeclaredBtn").addEventListener("click", () => {
+        $("declIncome").value = "";
+        $("declDomicile").value = "";
+        $("declAge").value = "";
+        $("declRationCard").value = "";
+      });
+
+      $("refreshRulebooksInlineBtn").addEventListener("click", loadRulebooks);
+      $("submitApplicationForm").addEventListener("submit", handleSubmitApplication);
+
+      $("inspectInOfficerBtn").addEventListener("click", () => {
+        if (state.lastApplicationId) {
+          switchTab("officer");
+          loadApplicationById(state.lastApplicationId);
+        }
+      });
+
+      // Tab 2 actions
+      $("loadApplicationBtn").addEventListener("click", () => {
+        loadApplicationById($("lookupAppIdInput").value);
+      });
+      $("recentAppsSelect").addEventListener("change", (e) => {
+        if (e.target.value) {
+          loadApplicationById(e.target.value);
+        }
+      });
+      $("officerDecisionForm").addEventListener("submit", handleOfficerDecision);
+
+      // Tab 3 actions
+      $("loadSamplePolicyBtn").addEventListener("click", () => {
+        $("policyTextInput").value = SAMPLE_POLICY_TEXT;
+        showBanner("Loaded Maharashtra scholarship policy circular.", "info");
+      });
+      $("publishRulebookForm").addEventListener("submit", handlePublishRulebook);
+      $("reloadRulebooksBtn").addEventListener("click", loadRulebooks);
+
+      // Tab 4 actions
+      $("runAuditVerifyBtn").addEventListener("click", runAuditVerify);
+
+      // Initial data load
+      refreshHeaderStatus();
+      loadRulebooks();
+    });
+  </script>
+</body>
+</html>

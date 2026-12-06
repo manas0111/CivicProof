@@ -1,0 +1,12 @@
+{
+  "name": "civicproof",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --dns-result-order=ipv4first --env-file-if-exists=.env server.mjs",
+    "test:eval": "node scripts/test-evaluator.mjs",
+    "test:pipeline": "node --dns-result-order=ipv4first --env-file=.env scripts/test-pipeline.mjs",
+    "test:gemini": "node --dns-result-order=ipv4first --env-file=.env scripts/test-gemini.mjs",
+    "test:sdjwt": "node scripts/test-sdjwt.mjs"
+  }
+}
